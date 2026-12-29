@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -11,42 +10,46 @@ import (
 )
 
 type Run struct {
-	ID            uuid.UUID
-	UserSub       string
-	UserEmail     string
-	UserGroups    string
-	UserRole      string
-	ConnectionID  uuid.UUID
-	QueryID       *uuid.UUID
-	SQL           string
-	Parameters    json.RawMessage
-	ExportFormat  *string
-	MaskedColumns json.RawMessage
-	StartedAt     time.Time
-	FinishedAt    *time.Time
-	DurationMs    *int
-	RowCount      *int
-	BytesReturned *int64
-	Status        string
-	ErrorMessage  *string
-	ClientIP      *string
-	UserAgent     *string
+	ID              uuid.UUID
+	UserSub         string
+	UserEmail       string
+	UserGroups      string
+	UserRole        string
+	ConnectionID    uuid.UUID
+	QueryID         *uuid.UUID
+	SQL             string
+	Parameters      json.RawMessage
+	ExportFormat    *string
+	MaskedColumns   json.RawMessage
+	RevealedColumns json.RawMessage
+	RowMask         *string
+	StartedAt       time.Time
+	FinishedAt      *time.Time
+	DurationMs      *int
+	RowCount        *int
+	BytesReturned   *int64
+	Status          string
+	ErrorMessage    *string
+	ClientIP        *string
+	UserAgent       *string
 }
 
 type InsertRunParams struct {
-	UserSub       string
-	UserEmail     string
-	UserGroups    string
-	UserRole      string
-	ConnectionID  uuid.UUID
-	QueryID       *uuid.UUID
-	SQL           string
-	Parameters    json.RawMessage
-	ExportFormat  *string
-	MaskedColumns json.RawMessage
-	StartedAt     time.Time
-	ClientIP      *string
-	UserAgent     *string
+	UserSub         string
+	UserEmail       string
+	UserGroups      string
+	UserRole        string
+	ConnectionID    uuid.UUID
+	QueryID         *uuid.UUID
+	SQL             string
+	Parameters      json.RawMessage
+	ExportFormat    *string
+	MaskedColumns   json.RawMessage
+	RevealedColumns json.RawMessage
+	RowMask         *string
+	StartedAt       time.Time
+	ClientIP        *string
+	UserAgent       *string
 }
 
 type FinishRunParams struct {
@@ -63,10 +66,10 @@ func (db *DB) InsertRun(ctx context.Context, p InsertRunParams) (*Run, error) {
 	const q = `
 		INSERT INTO runs
 			(user_sub, user_email, user_groups, user_role, connection_id, query_id,
-			 sql, parameters, export_format, masked_columns, started_at, status, client_ip, user_agent)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'running',$12,$13)
+			 sql, parameters, export_format, masked_columns, revealed_columns, row_mask, started_at, status, client_ip, user_agent)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'running',$14,$15)
 		RETURNING id, user_sub, user_email, user_groups, user_role, connection_id, query_id,
-		          sql, parameters, export_format, masked_columns, started_at, finished_at,
+		          sql, parameters, export_format, masked_columns, revealed_columns, row_mask, started_at, finished_at,
 		          duration_ms, row_count, bytes_returned, status, error_message, client_ip, user_agent`
 
 	if p.Parameters == nil {
@@ -79,7 +82,7 @@ func (db *DB) InsertRun(ctx context.Context, p InsertRunParams) (*Run, error) {
 	row := db.pool.QueryRowContext(ctx, q,
 		p.UserSub, p.UserEmail, p.UserGroups, p.UserRole,
 		p.ConnectionID, p.QueryID, p.SQL, p.Parameters,
-		p.ExportFormat, p.MaskedColumns, p.StartedAt,
+		p.ExportFormat, p.MaskedColumns, p.RevealedColumns, p.RowMask, p.StartedAt,
 		p.ClientIP, p.UserAgent,
 	)
 	return scanRun(row)
@@ -99,31 +102,20 @@ func (db *DB) FinishRun(ctx context.Context, p FinishRunParams) error {
 	return err
 }
 
-func (db *DB) GetRun(ctx context.Context, id uuid.UUID) (*Run, error) {
-	const q = `
-		SELECT id, user_sub, user_email, user_groups, user_role, connection_id, query_id,
-		       sql, parameters, export_format, masked_columns, started_at, finished_at,
-		       duration_ms, row_count, bytes_returned, status, error_message, client_ip, user_agent
-		FROM runs WHERE id = $1`
-
-	row := db.pool.QueryRowContext(ctx, q, id)
-	run, err := scanRun(row)
-	if err == sql.ErrNoRows {
-		return nil, nil
+// fields returns scan targets in the column order the run queries use.
+func (r *Run) fields() []any {
+	return []any{
+		&r.ID, &r.UserSub, &r.UserEmail, &r.UserGroups, &r.UserRole,
+		&r.ConnectionID, &r.QueryID, &r.SQL, &r.Parameters,
+		&r.ExportFormat, &r.MaskedColumns, &r.RevealedColumns, &r.RowMask,
+		&r.StartedAt, &r.FinishedAt, &r.DurationMs, &r.RowCount, &r.BytesReturned,
+		&r.Status, &r.ErrorMessage, &r.ClientIP, &r.UserAgent,
 	}
-	return run, err
 }
 
 func scanRun(s scanner) (*Run, error) {
 	var r Run
-	err := s.Scan(
-		&r.ID, &r.UserSub, &r.UserEmail, &r.UserGroups, &r.UserRole,
-		&r.ConnectionID, &r.QueryID, &r.SQL, &r.Parameters,
-		&r.ExportFormat, &r.MaskedColumns, &r.StartedAt, &r.FinishedAt,
-		&r.DurationMs, &r.RowCount, &r.BytesReturned, &r.Status,
-		&r.ErrorMessage, &r.ClientIP, &r.UserAgent,
-	)
-	if err != nil {
+	if err := s.Scan(r.fields()...); err != nil {
 		return nil, fmt.Errorf("scan run: %w", err)
 	}
 	return &r, nil

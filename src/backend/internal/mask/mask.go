@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -99,6 +100,7 @@ func inAny(userGroups, allowed []string) bool {
 // Policy is the masking that applies to one user running one query.
 type Policy struct {
 	rules     []Rule
+	revealed  []string
 	active    map[string]Rule
 	declared  map[string]bool
 	condition string
@@ -131,6 +133,12 @@ func NewPolicy(columnMasks, rowMask json.RawMessage, userGroups []string) (*Poli
 			p.active[k] = r
 		}
 	}
+	for _, r := range rules {
+		k := key(r.Column)
+		if _, masked := p.active[k]; !masked && r.Mask != "none" && !slices.Contains(p.revealed, k) {
+			p.revealed = append(p.revealed, k)
+		}
+	}
 	if rm != nil {
 		p.condition = key(rm.ConditionColumn)
 		p.rowActive = !inAny(userGroups, rm.VisibleToGroups)
@@ -150,6 +158,27 @@ func (p *Policy) AuditJSON() json.RawMessage {
 	}
 	b, _ := json.Marshal(p.rules)
 	return b
+}
+
+// RevealedJSON lists the protected columns this user may see in clear.
+func (p *Policy) RevealedJSON() json.RawMessage {
+	if p == nil || len(p.revealed) == 0 {
+		return json.RawMessage("[]")
+	}
+	b, _ := json.Marshal(p.revealed)
+	return b
+}
+
+// RowMaskOutcome is "applied" or "bypassed", or nil without a row mask.
+func (p *Policy) RowMaskOutcome() *string {
+	if p == nil || p.condition == "" {
+		return nil
+	}
+	outcome := "bypassed"
+	if p.rowActive {
+		outcome = "applied"
+	}
+	return &outcome
 }
 
 // OutputColumn describes one column of a result set. Source is the table column

@@ -40,6 +40,7 @@ func NewRouter(cfg *config.Config, deps *Deps) http.Handler {
 	r.With(identity.RequireRole("editor")).Put("/queries/{id}", deps.UpdateQuery)
 
 	r.Post("/runs", deps.CreateRun)
+	r.Get("/runs", deps.ListOwnRuns)
 	r.Get("/runs/{id}", deps.GetRun)
 	r.Get("/runs/{id}/stream", deps.StreamRun)
 

@@ -120,3 +120,24 @@ func TestRowMask(t *testing.T) {
 		}
 	}
 }
+
+func TestDisclosureForTheLog(t *testing.T) {
+	const rules = `[{"column":"Personnummer","visible_to_groups":["pii"],"mask":"redacted"},
+		{"column":"email","visible_to_groups":["pii","support"],"mask":"redacted"},
+		{"column":"email","visible_to_groups":["pii"],"mask":"partial"},
+		{"column":"n","mask":"none"}]`
+	const row = `{"condition_column":"hide","visible_to_groups":["pii"]}`
+	for group, want := range map[string][2]string{
+		"pii":     {`["personnummer","email"]`, "bypassed"},
+		"support": {`[]`, "applied"}, // email is still partly masked
+		"other":   {`[]`, "applied"},
+	} {
+		p := policy(t, rules, row, group)
+		if got := string(p.RevealedJSON()); got != want[0] || *p.RowMaskOutcome() != want[1] {
+			t.Errorf("%s: got %s, %s", group, got, *p.RowMaskOutcome())
+		}
+	}
+	if policy(t, `[]`, `null`).RowMaskOutcome() != nil {
+		t.Error("query without a row mask has an outcome")
+	}
+}

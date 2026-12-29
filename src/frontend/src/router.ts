@@ -5,6 +5,8 @@ import QueriesView from './views/QueriesView.vue'
 import QueryEditorView from './views/QueryEditorView.vue'
 import ExploreView from './views/ExploreView.vue'
 import AiExploreView from './views/AiExploreView.vue'
+import AdminAuditView from './views/AdminAuditView.vue'
+import RunHistoryView from './views/RunHistoryView.vue'
 
 
 export default createRouter({
@@ -17,5 +19,7 @@ export default createRouter({
 { path: '/queries/:id/edit', component: QueryEditorView },
 { path: '/explore', component: ExploreView },
 { path: '/ai-explore', component: AiExploreView },
+{ path: '/audit', component: AdminAuditView },
+{ path: '/runs', component: RunHistoryView },
 ]
 })

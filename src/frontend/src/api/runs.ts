@@ -56,3 +56,37 @@ function triggerDownload(blob: Blob, filename: string) {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+export type RunLogEntry = {
+  id: string
+  user_email: string
+  user_role: string
+  user_groups: string
+  connection_name: string
+  query_id: string | null
+  query_name: string | null
+  sql: string
+  parameters: Record<string, any> | null
+  masked_columns: { column: string; mask: string }[]
+  revealed_columns: string[] | null // null when the run is older than this field
+  row_mask: 'applied' | 'bypassed' | null
+  started_at: string
+  duration_ms: number | null
+  row_count: number | null
+  status: string
+  error_message: string | null
+  client_ip: string | null
+}
+
+export type RunFilter = {
+  email?: string
+  from?: string
+  to?: string
+  protected?: boolean
+  before?: string
+}
+
+export async function listRuns(everyone: boolean, filter: RunFilter): Promise<{ runs: RunLogEntry[]; more: boolean }> {
+  const { data } = await api.get(everyone ? '/audit/runs' : '/runs', { params: filter })
+  return data
+}

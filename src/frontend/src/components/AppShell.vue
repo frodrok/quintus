@@ -1,7 +1,7 @@
 <template>
   <v-app>
     <v-app-bar>
-      <v-toolbar-title>QueryExplorer</v-toolbar-title>
+      <v-toolbar-title>Quintus</v-toolbar-title>
       <v-spacer />
       <div v-if="auth.me">{{ auth.me.email }} - {{ auth.canAdhoc}}</div>
       <v-btn @click="auth.logout">Logout</v-btn>

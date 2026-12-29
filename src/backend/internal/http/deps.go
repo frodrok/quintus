@@ -35,10 +35,6 @@ func (d *Deps) Readyz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (d *Deps) ListAuditRuns(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "not implemented"})
-}
-
 func (d *Deps) cryptoKey() ([32]byte, error) {
     return crypto.KeyFromHex(d.Cfg.DSNEncryptionKey)
 }

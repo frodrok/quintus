@@ -72,19 +72,21 @@ func (e *Executor) Run(ctx context.Context, req Request) (*Result, error) {
 
 	// Insert run row before touching the target DB.
 	run, err := e.db.InsertRun(ctx, db.InsertRunParams{
-		UserSub:       req.Identity.Sub,
-		UserEmail:     req.Identity.Email,
-		UserGroups:    strings.Join(req.Identity.Groups, ","),
-		UserRole:      req.Identity.Role,
-		ConnectionID:  req.ConnectionID,
-		QueryID:       req.QueryID,
-		SQL:           req.SQL,
-		Parameters:    req.RawParams,
-		ExportFormat:  req.ExportFormat,
-		MaskedColumns: maskedColumns,
-		StartedAt:     startedAt,
-		ClientIP:      req.ClientIP,
-		UserAgent:     req.UserAgent,
+		UserSub:         req.Identity.Sub,
+		UserEmail:       req.Identity.Email,
+		UserGroups:      strings.Join(req.Identity.Groups, ","),
+		UserRole:        req.Identity.Role,
+		ConnectionID:    req.ConnectionID,
+		QueryID:         req.QueryID,
+		SQL:             req.SQL,
+		Parameters:      req.RawParams,
+		ExportFormat:    req.ExportFormat,
+		MaskedColumns:   maskedColumns,
+		RevealedColumns: policy.RevealedJSON(),
+		RowMask:         policy.RowMaskOutcome(),
+		StartedAt:       startedAt,
+		ClientIP:        req.ClientIP,
+		UserAgent:       req.UserAgent,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("insert run: %w", err)

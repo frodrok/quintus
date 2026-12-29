@@ -4,12 +4,16 @@ Let people run approved SQL without showing everyone the sensitive columns.
 
 Teams often need answers from a production database, but giving everyone database access also gives them personal data. Quintus sits in between: an editor saves a query and marks what is sensitive, others fill in the parameters and run it, and every run is logged.
 
+![The audit page lists who ran which query and whether protected columns were shown or masked](docs/audit.png)
+
 The same saved query, run by two people:
 
 | User | first_name | city | email | id_number |
 |---|---|---|---|---|
 | Approved for personal data | Erik | Stockholm | erik.johansson@example.com | 19850312-0131 |
 | Viewer | Erik | Stockholm | e\*\*\*@example.com | \*\*\*REDACTED\*\*\* |
+
+![A viewer sees the masked result](docs/masked.png)
 
 `id_number` is really `personnummer AS id_number`. The mask follows the column, not the name.
 
@@ -31,7 +35,7 @@ The demo has made-up customers and two saved queries. Switch between an admin, a
 - **Row masks:** hide a whole row when a condition column is true.
 - **Roles** from your identity provider's groups: viewer, editor, admin. Ad-hoc SQL is a separate group.
 - **Limits per connection:** queries run in a read-only transaction with a time limit.
-- **Run log** in Postgres: who, which SQL, parameters, when, row count and which masks applied.
+- **Audit page:** who ran what and when, and which protected columns they could see in clear. Other users see their own runs.
 - **Ask in plain language** (optional): a local model writes the SQL through [Ollama](https://ollama.com).
 
 ## How masking works
@@ -46,6 +50,12 @@ Masking fails closed. If Quintus cannot tell whether a value is protected, the q
 6. While masking is active, database errors are reduced to their error code, because Postgres can quote the value it failed on.
 
 These checks only apply to people who are not allowed to see the protected values.
+
+## What the audit page can answer
+
+"Who may have seen personal identity numbers in March?" Filter on dates and "May have shown protected data".
+
+Each run records the SQL, the parameters, the number of rows, which columns were masked and which protected columns the user was allowed to see. Ad-hoc runs, and runs from before this was recorded, are shown as unknown rather than safe.
 
 ## Asking in plain language
 
@@ -89,7 +99,8 @@ Quintus has no login of its own. An auth proxy signs the user in, sets identity 
 - **Rules match on column name, not table.** A protected value stored under another name needs its own rule.
 - **`hash` is not anonymous.** Values with few combinations, such as personal identity numbers, can be guessed and compared.
 - **`read_only` is a second line of defence.** It uses a read-only transaction, which does not limit what a powerful database user can do outside the database's own tables. Connect with a user that only has read rights.
-- **The run log has no view yet.** Read the `runs` table directly.
+- **The audit log contains what people searched for.** Parameters are stored as typed, so a search for an identity number is saved too. There is no automatic deletion yet.
+- **The audit log is an ordinary table.** Anyone who can write to the Quintus database can change it.
 - **The Kubernetes manifests are a development setup** exported from a test cluster. They give every signed-in user the admin group.
 - Only Postgres is supported.
 

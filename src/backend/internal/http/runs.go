@@ -10,7 +10,6 @@ import (
 	"github.com/fredrik/quintus/internal/identity"
 	"github.com/fredrik/quintus/internal/mask"
 	"github.com/fredrik/quintus/internal/param"
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
 
@@ -124,24 +123,6 @@ func mayRun(id *identity.Identity, adhocGroups []string, q *db.Query, sql string
 		return true
 	}
 	return id.Role == "editor" || id.Role == "admin" || id.HasAnyGroup(adhocGroups)
-}
-
-func (d *Deps) GetRun(w http.ResponseWriter, r *http.Request) {
-	id, err := uuid.Parse(chi.URLParam(r, "id"))
-	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"})
-		return
-	}
-	run, err := d.DB.GetRun(r.Context(), id)
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
-	}
-	if run == nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
-		return
-	}
-	writeJSON(w, http.StatusOK, run)
 }
 
 func (d *Deps) StreamRun(w http.ResponseWriter, r *http.Request) {

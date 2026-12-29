@@ -179,7 +179,7 @@ func buildBanner(active User, currentPath string) string {
   <span style="font-size:11px;color:#6c7086;margin-right:4px;">👤 Demo user:</span>
   %s
   <span style="flex:1"></span>
-  <span style="font-size:11px;color:#45475a;">QueryExplorer Demo</span>
+  <span style="font-size:11px;color:#45475a;">Quintus Demo</span>
 </div>
 <div style="height:44px"></div>`, btns.String())
 }

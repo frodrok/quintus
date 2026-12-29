@@ -1,4 +1,4 @@
-# kind cluster for Quintus / QueryExplorer local dev
+# kind cluster for Quintus local dev
 #
 # Create:   kind create cluster --config deploy/kind-cluster.yaml
 # Delete:   kind delete cluster --name quintus

@@ -1,14 +1,14 @@
 <template>
   <div v-if="auth.loaded" class="app-shell">
     <header class="app-header">
-      <div class="title">QueryExplorer</div>
+      <div class="title">Quintus</div>
       <nav class="nav">
   <router-link to="/">Home</router-link>
   <router-link v-if="auth.isAdmin" to="/connections">Connections</router-link>
-  <router-link v-if="auth.isAdmin" to="/connections">Audit</router-link>
+  <router-link v-if="auth.isAdmin" to="/audit">Audit</router-link>
   <router-link v-if="auth.isEditor" to="/queries">Queries</router-link>
   <router-link v-if="auth.canAdhoc" to="/explore">Explore</router-link>
-  <router-link to="/ai-explore">AI Explore</router-link>
+  <router-link v-if="auth.canAdhoc" to="/ai-explore">AI Explore</router-link>
   <router-link to="/runs">Runs</router-link>
   
 </nav>
