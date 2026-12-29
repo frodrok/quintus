@@ -61,7 +61,7 @@ OLLAMA_MODEL=qwen2.5-coder:7b make demo-up
 
 The browser calls Ollama directly, by default on `localhost:11434`. The address and model are built into the frontend, so changing them needs a rebuild, which `make demo-up` does.
 
-The generated SQL **runs at once**, as an ad-hoc query. That means it needs the ad-hoc group, it is logged, and it follows the connection's read-only and time limits, but it is not masked. Models get SQL wrong, so read the query before you trust the answer.
+The model suggests, a person decides: the SQL is shown first and **nothing runs until you press Run**. You can edit it before that. It then runs as an ad-hoc query, so it needs the ad-hoc group, it is logged, and it follows the connection's read-only and time limits, but it is not masked.
 
 ## Architecture
 

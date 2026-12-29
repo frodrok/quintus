@@ -91,10 +91,10 @@
           </div>
 
           <!-- Generated SQL -->
-          <div v-if="generatedSql" class="sql-area">
+          <div v-if="generatedSql || editingSql" class="sql-area">
             <div class="sql-label">
               <v-icon size="14" class="mr-1" color="grey">mdi-code-tags</v-icon>
-              Generated SQL
+              Suggested SQL
               <v-btn
                 size="x-small"
                 variant="text"
@@ -106,9 +106,10 @@
               <v-btn
                 size="x-small"
                 color="primary"
-                variant="tonal"
+                variant="flat"
                 class="ml-1"
                 :loading="running"
+                :disabled="!generatedSql.trim()"
                 @click="run"
                 prepend-icon="mdi-play"
               >
@@ -161,6 +162,11 @@
             </v-table>
             <div v-else-if="running" class="centered-hint">
               <v-progress-circular indeterminate size="24" class="mr-2" />Running…
+            </div>
+            <div v-else-if="generatedSql && !runError" class="centered-hint">
+              <div class="text-center text-medium-emphasis">
+                Nothing has run yet. Check the SQL above, then press Run.
+              </div>
             </div>
             <div v-else-if="!generatedSql" class="centered-hint">
               <div class="text-center">
@@ -258,6 +264,7 @@ async function askAi() {
   runError.value = ''
   editingSql.value = false
 
+  const connectionId = selectedConnectionId.value
   const prompt = `You are a PostgreSQL expert. Given these tables:
 ${schemaContext.value}
 
@@ -288,13 +295,15 @@ Rules:
     // Strip markdown code fences if model adds them anyway
     sql = sql.replace(/^```sql\n?/i, '').replace(/^```\n?/, '').replace(/\n?```$/, '').trim()
 
-    generatedSql.value = sql
+    // The SQL was written for another database if the connection has changed.
+    if (selectedConnectionId.value !== connectionId) return
+    if (!sql) throw new Error('The model returned no SQL. Try rephrasing the question.')
 
-    // Auto-run
-    await run()
+    // Never run it here: the user reads the SQL and decides.
+    generatedSql.value = sql
   } catch (e: any) {
     aiError.value = e.message.includes('Failed to fetch')
-      ? 'Cannot reach Ollama at localhost:11434. Is it running?'
+      ? `Cannot reach Ollama at ${OLLAMA_URL}. Is it running?`
       : e.message
   } finally {
     generatingSql.value = false
