@@ -20,8 +20,9 @@ services:
     build: 
       context: ..
       args:
-        VITE_OLLAMA_URL: http://host.docker.internal:11434
-        VITE_OLLAMA_MODEL: lfm2:latest
+        # Called from the browser, so this must be an address the browser can reach.
+        VITE_OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+        VITE_OLLAMA_MODEL: ${OLLAMA_MODEL:-lfm2:latest}
 
     depends_on:
       postgres:

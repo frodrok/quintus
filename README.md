@@ -32,7 +32,7 @@ The demo has made-up customers and two saved queries. Switch between an admin, a
 - **Roles** from your identity provider's groups: viewer, editor, admin. Ad-hoc SQL is a separate group.
 - **Limits per connection:** queries run in a read-only transaction with a time limit.
 - **Run log** in Postgres: who, which SQL, parameters, when, row count and which masks applied.
-- **Text to SQL** (optional) with a local model through Ollama, so the question stays on your machine.
+- **Ask in plain language** (optional): a local model writes the SQL through [Ollama](https://ollama.com).
 
 ## How masking works
 
@@ -46,6 +46,22 @@ Masking fails closed. If Quintus cannot tell whether a value is protected, the q
 6. While masking is active, database errors are reduced to their error code, because Postgres can quote the value it failed on.
 
 These checks only apply to people who are not allowed to see the protected values.
+
+## Asking in plain language
+
+The AI page turns a question into SQL with a model you run yourself. The model gets the question and the names and types of the tables' columns, never any rows.
+
+```bash
+ollama pull lfm2
+make demo-up
+
+# or use another model
+OLLAMA_MODEL=qwen2.5-coder:7b make demo-up
+```
+
+The browser calls Ollama directly, by default on `localhost:11434`. The address and model are built into the frontend, so changing them needs a rebuild, which `make demo-up` does.
+
+The generated SQL **runs at once**, as an ad-hoc query. That means it needs the ad-hoc group, it is logged, and it follows the connection's read-only and time limits, but it is not masked. Models get SQL wrong, so read the query before you trust the answer.
 
 ## Architecture
 
@@ -90,3 +106,7 @@ docker stop quintus-test
 ```
 
 For Kubernetes, create the secrets with `deployment/create-secrets.sh` before applying the manifests.
+
+## License
+
+[Apache License 2.0](LICENSE)
