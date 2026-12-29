@@ -11,7 +11,9 @@ deploy:
 .PHONY: demo-up demo-down
 
 demo-up:
+	./demo-setup/create-env.sh
 	docker compose -f demo-setup/docker-compose.yml up --build -d
+	./demo-setup/seed-demo.sh
 	@echo "Demo running at http://localhost:8888"
 
 demo-down:

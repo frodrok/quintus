@@ -11,7 +11,7 @@ export type Parameter = {
 export type ColumnMask = {
   column: string
   visible_to_groups: string[]
-  mask: 'redacted' | 'partial' | 'null' | 'hash'
+  mask: 'redacted' | 'partial' | 'null' | 'hash' | 'none'
 }
 
 export type RowMask = {

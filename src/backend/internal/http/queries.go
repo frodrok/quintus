@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/fredrik/quintus/internal/db"
 	"github.com/fredrik/quintus/internal/identity"
+	"github.com/fredrik/quintus/internal/mask"
 )
 
 type queryResponse struct {
@@ -50,6 +51,15 @@ type queryRequest struct {
 	Parameters   json.RawMessage `json:"parameters"`
 	ColumnMasks  json.RawMessage `json:"column_masks"`
 	RowMask      json.RawMessage `json:"row_mask"`
+}
+
+// validateMasks rejects rules that would stop the query when it runs.
+func validateMasks(req queryRequest) error {
+	if _, err := mask.ParseRules(req.ColumnMasks); err != nil {
+		return err
+	}
+	_, err := mask.ParseRowMask(req.RowMask)
+	return err
 }
 
 func (d *Deps) ListQueries(w http.ResponseWriter, r *http.Request) {
@@ -99,6 +109,10 @@ func (d *Deps) CreateQuery(w http.ResponseWriter, r *http.Request) {
 	if req.ColumnMasks == nil {
 		req.ColumnMasks = json.RawMessage("[]")
 	}
+	if err := validateMasks(req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
 	id := identity.FromContext(r.Context())
 	q, err := d.DB.CreateQuery(r.Context(), db.CreateQueryParams{
 		Name:         req.Name,
@@ -138,6 +152,10 @@ func (d *Deps) UpdateQuery(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.ColumnMasks == nil {
 		req.ColumnMasks = json.RawMessage("[]")
+	}
+	if err := validateMasks(req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
 	}
 	q, err := d.DB.UpdateQuery(r.Context(), id, db.CreateQueryParams{
 		Name:         req.Name,

@@ -80,13 +80,15 @@ func (db *DB) GetConnectionWithDSN(ctx context.Context, id uuid.UUID, decryptDSN
 	return c, nil
 }
 
-func (db *DB) TargetPool(ctx context.Context, id uuid.UUID, decryptDSN func([]byte) (string, error)) (*sql.DB, error) {
+// TargetPool returns the pool for a target database and its settings.
+func (db *DB) TargetPool(ctx context.Context, id uuid.UUID, decryptDSN func([]byte) (string, error)) (*sql.DB, *Connection, error) {
 	c, err := db.GetConnectionWithDSN(ctx, id, decryptDSN)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if c == nil {
-		return nil, fmt.Errorf("connection %s not found", id)
+		return nil, nil, fmt.Errorf("connection %s not found", id)
 	}
-	return db.Registry.Get(ctx, c)
+	pool, err := db.Registry.Get(ctx, c)
+	return pool, c, err
 }

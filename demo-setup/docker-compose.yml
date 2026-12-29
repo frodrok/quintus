@@ -5,14 +5,13 @@ services:
     environment:
       POSTGRES_DB: queryexplorer
       POSTGRES_USER: queryexplorer
-      POSTGRES_PASSWORD: REMOVED
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make demo-up}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init:/docker-entrypoint-initdb.d
+      - ./init/01-awesomewebapp.sql:/docker-entrypoint-initdb.d/01-awesomewebapp.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-awesome_webapp.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U quintus"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U queryexplorer"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -30,9 +29,9 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      QE_DB_DSN: postgres://queryexplorer:REMOVED@postgres:5432/queryexplorer?sslmode=disable
-      QE_PROXY_SHARED_SECRET: REMOVED
-      QE_DSN_ENCRYPTION_KEY: "REMOVED"
+      QE_DB_DSN: postgres://queryexplorer:${POSTGRES_PASSWORD}@postgres:5432/queryexplorer?sslmode=disable
+      QE_PROXY_SHARED_SECRET: ${PROXY_SECRET:?run make demo-up}
+      QE_DSN_ENCRYPTION_KEY: ${DSN_ENCRYPTION_KEY:?run make demo-up}
       QE_ROLE_MAPPING: admin:qe-admins,editor:qe-editors,viewer:qe-viewers
       QE_PII_GROUPS: pii-approved
       QE_ADHOC_GROUPS: qe-adhoc
@@ -49,10 +48,10 @@ services:
     depends_on:
       - app
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
     environment:
       UPSTREAM: http://app:8080
-      PROXY_SECRET: REMOVED
+      PROXY_SECRET: ${PROXY_SECRET}
 
 volumes:
   pgdata:

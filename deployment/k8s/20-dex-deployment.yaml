@@ -35,6 +35,17 @@ spec:
         - /usr/local/bin/dex
         - serve
         - /etc/dex/config.yaml
+        env:
+        - name: OAUTH2_PROXY_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: client-secret
+              name: oauth2-proxy-secret
+        - name: DEX_ADMIN_PASSWORD_HASH
+          valueFrom:
+            secretKeyRef:
+              key: admin-password-hash
+              name: dex-secret
         image: ghcr.io/dexidp/dex:v2.41.1
         imagePullPolicy: IfNotPresent
         name: dex

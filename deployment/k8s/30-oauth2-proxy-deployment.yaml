@@ -34,7 +34,6 @@ spec:
         - --redeem-url=http://dex.quintus.svc.cluster.local:5556/dex/token
         - --oidc-jwks-url=http://dex.quintus.svc.cluster.local:5556/dex/keys
         - --email-domain=*
-        - --cookie-secret=REMOVED
         - --cookie-secure=false
         - --reverse-proxy=true
         - --set-xauthrequest=true
@@ -45,6 +44,11 @@ spec:
           valueFrom:
             secretKeyRef:
               key: client-secret
+              name: oauth2-proxy-secret
+        - name: OAUTH2_PROXY_COOKIE_SECRET
+          valueFrom:
+            secretKeyRef:
+              key: cookie-secret
               name: oauth2-proxy-secret
         - name: OAUTH2_PROXY_OIDC_ISSUER_URL
           value: http://dex.quintus.svc.cluster.local:5556/dex

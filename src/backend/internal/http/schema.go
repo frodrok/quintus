@@ -30,7 +30,7 @@ func (d *Deps) GetConnectionSchema(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pool, err := d.DB.TargetPool(r.Context(), id, d.decryptDSN())
+	pool, _, err := d.DB.TargetPool(r.Context(), id, d.decryptDSN())
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
 		return

@@ -67,7 +67,7 @@ func main() {
 	}
 	secret := os.Getenv("PROXY_SECRET")
 	if secret == "" {
-		secret = "REMOVED"
+		log.Fatal("PROXY_SECRET is required")
 	}
 	port := os.Getenv("PORT")
 	if port == "" {

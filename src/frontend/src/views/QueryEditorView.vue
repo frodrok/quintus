@@ -114,7 +114,7 @@
             <div v-for="(m, i) in form.column_masks" :key="i" class="param-row">
               <input v-model="m.column" placeholder="column" class="mini-input" style="width:110px" />
               <select v-model="m.mask" class="mini-select">
-                <option v-for="t in ['redacted','partial','null','hash']" :key="t" :value="t">{{ t }}</option>
+                <option v-for="t in ['redacted','partial','null','hash','none']" :key="t" :value="t">{{ t }}</option>
               </select>
               <input
                 :value="maskGroups(i)"
